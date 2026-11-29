@@ -13,15 +13,14 @@ jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v5
 
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: "17"
 
-      - uses: android-actions/setup-android@v3
-
+      # Runner ubuntu-latest đã có sẵn Android SDK (ANDROID_HOME); Gradle tự tải platform còn thiếu.
       - name: Build APK
         working-directory: android
         run: |
