@@ -20,12 +20,21 @@ jobs:
           distribution: temurin
           java-version: "17"
 
+      # Cache thư viện Gradle giữa các lần build (giảm lượt tải từ Maven Central)
+      - uses: gradle/actions/setup-gradle@v4
+
       # Runner ubuntu-latest đã có sẵn Android SDK (ANDROID_HOME); Gradle tự tải platform còn thiếu.
+      # Thử lại tối đa 3 lần vì Maven Central đôi khi trả 429 Too Many Requests.
       - name: Build APK
         working-directory: android
         run: |
           chmod +x gradlew
-          ./gradlew assembleDebug --no-daemon
+          for i in 1 2 3; do
+            ./gradlew assembleDebug --no-daemon && break
+            if [ "$i" = 3 ]; then exit 1; fi
+            echo "Build lỗi, thử lại sau $((i * 30)) giây..."
+            sleep $((i * 30))
+          done
           cp app/build/outputs/apk/debug/app-debug.apk ../PhoneAudioBridge.apk
 
       - name: Đóng gói phần PC
