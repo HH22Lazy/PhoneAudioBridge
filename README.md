@@ -1,5 +1,7 @@
 # Phone Audio Bridge
 
+> Let's say: you just bought a PC but don't have money left for speakers and a microphone. Then this would be a temporary solution. I did this with Claude.
+
 Biến điện thoại Android thành **micro** và **loa** cho PC Windows qua cáp **USB** — **không cần root**, không cần Wi-Fi.
 
 - 🎙️ Micro điện thoại → micro trên PC (dùng được trong Discord, Zalo, Zoom, Google Meet, OBS…)
