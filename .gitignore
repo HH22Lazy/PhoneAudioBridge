@@ -1,0 +1,26 @@
+# Phần mềm bên thứ ba — không được phân phối lại, người dùng tự tải
+VBCABLE_Driver_Pack*/
+VBCABLE_Driver_Pack*.zip
+pc/platform-tools/
+
+# Python
+pc/.venv/
+__pycache__/
+*.pyc
+pc/*.log
+
+# Android / Gradle
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+android/.idea/
+android/*.iml
+android/app/*.iml
+*.keystore
+*.jks
+
+# Hệ điều hành / IDE
+.DS_Store
+Thumbs.db
+.vscode/
