@@ -72,9 +72,23 @@ def download_platform_tools(dest_dir: str) -> str:
     log("Downloading platform-tools...")
     with urllib.request.urlopen(url, timeout=60) as r:
         data = r.read()
+    target = os.path.join(dest_dir, "platform-tools")
+    # A leftover platform-tools entry without adb (broken link/junction or half-extracted folder) blocks extraction
+    if os.path.lexists(target):
+        if os.path.islink(target) or getattr(os.path, "isjunction", lambda p: False)(target):
+            os.unlink(target) if os.path.islink(target) else os.rmdir(target)
+        elif os.path.isdir(target):
+            shutil.rmtree(target, ignore_errors=True)
+        else:
+            os.remove(target)
+        if os.path.lexists(target):
+            try:
+                os.rmdir(target)  # Windows junctions on older Python versions
+            except OSError:
+                pass
     with zipfile.ZipFile(io.BytesIO(data)) as z:
         z.extractall(dest_dir)  # creates the platform-tools/ folder
-    exe = os.path.join(dest_dir, "platform-tools", "adb.exe")
+    exe = os.path.join(target, "adb.exe")
     if not os.path.isfile(exe):
         sys.exit("Download finished but adb.exe was not found. Please download it manually.")
     log("adb downloaded.")
