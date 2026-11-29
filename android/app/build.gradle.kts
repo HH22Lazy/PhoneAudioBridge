@@ -11,8 +11,8 @@ android {
         applicationId = "com.phoneaudiobridge"
         minSdk = 26
         targetSdk = 34
-        versionCode = 1
-        versionName = "1.0"
+        versionCode = 2
+        versionName = "1.1.0"
     }
 
     buildTypes {
@@ -30,4 +30,4 @@ android {
     }
 }
 
-// Không dùng thư viện ngoài — chỉ Android framework, để APK nhỏ và build đơn giản.
+// No third-party libraries, only the Android framework, to keep the APK small and the build simple.

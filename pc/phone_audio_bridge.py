@@ -1,14 +1,14 @@
 """
-Phone Audio Bridge — phần chạy trên PC (Windows).
+Phone Audio Bridge - PC side (Windows).
 
-Dùng micro và loa của điện thoại Android cho PC qua cáp USB-C, KHÔNG cần root.
+Use an Android phone's microphone and speaker for your PC over a USB cable. No root required.
 
-  Micro điện thoại ──USB/adb──▶ PC ──▶ "CABLE Input" (VB-CABLE)  → app trên PC chọn "CABLE Output" làm micro
-  Âm thanh PC (loopback) ──▶ PC ──USB/adb──▶ loa điện thoại
+  Phone mic --USB/adb--> PC --> "CABLE Input" (VB-CABLE) -> apps on the PC select "CABLE Output" as the mic
+  PC audio (loopback) --> PC --USB/adb--> phone speaker
 
-Chạy:  python phone_audio_bridge.py            (mặc định bật cả micro và loa)
-       python phone_audio_bridge.py --list-devices
-       python phone_audio_bridge.py --help
+Usage:  python phone_audio_bridge.py            (mic and speaker are both enabled by default)
+        python phone_audio_bridge.py --list-devices
+        python phone_audio_bridge.py --help
 """
 
 import argparse
@@ -54,13 +54,13 @@ def find_adb() -> str:
         if c and os.path.isfile(c):
             return c
     if os.name == "nt" and sys.stdin.isatty():
-        ans = input("Chưa có adb. Tải 'SDK Platform-Tools' (~8 MB) từ dl.google.com về cạnh chương trình? [Y/n] ")
-        if ans.strip().lower() in ("", "y", "yes", "c", "co", "có"):
+        ans = input("adb not found. Download 'SDK Platform-Tools' (~8 MB) from dl.google.com next to this program? [Y/n] ")
+        if ans.strip().lower() in ("", "y", "yes"):
             return download_platform_tools(here)
     sys.exit(
-        "Không tìm thấy adb.\n"
-        "Tải 'SDK Platform-Tools for Windows' từ trang Android Developers, giải nén thư mục\n"
-        "'platform-tools' vào cạnh file này (pc\\platform-tools\\adb.exe) rồi chạy lại."
+        "adb not found.\n"
+        "Download 'SDK Platform-Tools for Windows' from the Android Developers site and extract the\n"
+        "'platform-tools' folder next to this file (pc\\platform-tools\\adb.exe), then run again."
     )
 
 
@@ -69,15 +69,15 @@ def download_platform_tools(dest_dir: str) -> str:
     import urllib.request
     import zipfile
     url = "https://dl.google.com/android/repository/platform-tools-latest-windows.zip"
-    log("Đang tải platform-tools...")
+    log("Downloading platform-tools...")
     with urllib.request.urlopen(url, timeout=60) as r:
         data = r.read()
     with zipfile.ZipFile(io.BytesIO(data)) as z:
-        z.extractall(dest_dir)  # tạo thư mục platform-tools/
+        z.extractall(dest_dir)  # creates the platform-tools/ folder
     exe = os.path.join(dest_dir, "platform-tools", "adb.exe")
     if not os.path.isfile(exe):
-        sys.exit("Tải xong nhưng không thấy adb.exe — hãy tải thủ công.")
-    log("Đã tải adb.")
+        sys.exit("Download finished but adb.exe was not found. Please download it manually.")
+    log("adb downloaded.")
     return exe
 
 
@@ -115,11 +115,11 @@ def wait_for_device(adb: Adb) -> None:
             return
         if st != last:
             if st == "unauthorized":
-                log("Điện thoại chưa cho phép gỡ lỗi USB — mở khóa màn hình và bấm 'Cho phép'.")
+                log("The phone has not allowed USB debugging yet. Unlock the screen and tap 'Allow'.")
             elif st == "multiple":
-                log("Có nhiều thiết bị. Chạy lại với --serial <mã>, xem mã bằng: adb devices")
+                log("Several devices are connected. Run again with --serial <id> (see the ids with: adb devices)")
             else:
-                log("Đang chờ điện thoại (cắm cáp USB-C và bật Gỡ lỗi USB)...")
+                log("Waiting for phone (plug in the USB cable and enable USB debugging)...")
             last = st
         time.sleep(1)
 
@@ -128,34 +128,34 @@ def setup_phone(adb: Adb, apk: str | None) -> bool:
     r = adb.run("shell", "pm", "path", PKG)
     if "package:" not in r.stdout:
         if apk and os.path.isfile(apk):
-            log(f"Đang cài app lên điện thoại: {apk}")
+            log(f"Installing the app on the phone: {apk}")
             r = adb.run("install", "-r", "-g", apk, timeout=120)
             if r.returncode != 0:
-                log("Cài app thất bại: " + (r.stderr or r.stdout).strip())
-                log("Trên Xiaomi/Redmi cần bật thêm 'Cài đặt qua USB' trong Tùy chọn nhà phát triển.")
+                log("App install failed: " + (r.stderr or r.stdout).strip())
+                log("On Xiaomi/Redmi, also enable 'Install via USB' in Developer options.")
                 return False
         else:
-            log("Điện thoại chưa cài app Phone Audio Bridge. Dùng --apk <đường dẫn app-debug.apk> để tự cài.")
+            log("The Phone Audio Bridge app is not installed. Use --apk <path to app-debug.apk> to install it.")
             return False
 
-    # Cấp quyền micro qua adb (được phép với quyền shell, không cần root)
+    # Grant the microphone permission through adb (allowed with shell rights, no root needed)
     adb.run("shell", "pm", "grant", PKG, "android.permission.RECORD_AUDIO")
     adb.run("shell", "pm", "grant", PKG, "android.permission.POST_NOTIFICATIONS")
 
     for port in (MIC_PORT, SPK_PORT):
         r = adb.run("forward", f"tcp:{port}", f"tcp:{port}")
         if r.returncode != 0:
-            log(f"adb forward cổng {port} lỗi: {r.stderr.strip()}")
+            log(f"adb forward for port {port} failed: {r.stderr.strip()}")
             return False
 
-    # Mở app ở chế độ autostart: app bật dịch vụ rồi tự thu nhỏ.
+    # Open the app in autostart mode: it starts the service and then moves to the background.
     adb.run("shell", "am", "start", "-n", f"{PKG}/.MainActivity", "--ez", "autostart", "true")
-    log("Đã kết nối điện thoại, đã bật app trên điện thoại.")
+    log("Phone connected, app started on the phone.")
     return True
 
 
 def device_monitor(adb: Adb, apk: str | None) -> None:
-    """Luôn chạy nền: thiết lập lại mỗi khi rút/cắm lại cáp."""
+    """Runs in the background: sets everything up again whenever the cable is replugged."""
     while True:
         wait_for_device(adb)
         if not setup_phone(adb, apk):
@@ -163,10 +163,10 @@ def device_monitor(adb: Adb, apk: str | None) -> None:
             continue
         while adb.state() == "device":
             time.sleep(2)
-        log("Mất kết nối điện thoại (đã rút cáp?).")
+        log("Lost connection to the phone (cable unplugged?).")
 
 
-# --------------------------------------------------------------------------- bộ đệm chống giật
+# --------------------------------------------------------------------------- jitter buffer
 
 class JitterBuffer:
     def __init__(self, frame_bytes: int, target_ms: int, max_ms: int):
@@ -181,7 +181,7 @@ class JitterBuffer:
     def push(self, data: bytes) -> None:
         with self.lock:
             self.buf += data
-            if len(self.buf) > self.max:  # dồn quá nhiều -> bỏ bớt để giảm trễ
+            if len(self.buf) > self.max:  # too much queued up -> drop some to keep latency low
                 drop = (len(self.buf) - self.target) // self.frame * self.frame
                 del self.buf[:drop]
 
@@ -195,7 +195,7 @@ class JitterBuffer:
                 out = bytes(self.buf[:n])
                 del self.buf[:n]
                 return out
-            k = len(self.buf) // self.frame * self.frame  # thiếu dữ liệu: phát phần có, đệm im lặng
+            k = len(self.buf) // self.frame * self.frame  # underrun: play what we have, pad with silence
             out = bytes(self.buf[:k]) + b"\0" * (n - k)
             del self.buf[:k]
             self.primed = False
@@ -207,10 +207,10 @@ class JitterBuffer:
             self.primed = False
 
 
-# --------------------------------------------------------------------------- micro điện thoại -> PC
+# --------------------------------------------------------------------------- phone mic -> PC
 
 def find_output_devices(name_part: str) -> list[int]:
-    """Các thiết bị phát có tên chứa name_part, xếp ưu tiên WASAPI (trễ thấp) -> DirectSound -> MME."""
+    """Output devices whose name contains name_part, preferring WASAPI (low latency) -> DirectSound -> MME."""
     hostapis = sd.query_hostapis()
     order = {"Windows WASAPI": 0, "Windows DirectSound": 1, "MME": 2}
     matches = []
@@ -222,11 +222,11 @@ def find_output_devices(name_part: str) -> list[int]:
 
 
 def open_output_stream(name_part: str, callback) -> sd.RawOutputStream:
-    """Mở và start stream; thử lần lượt từng host API, tự làm mới danh sách nếu thiết bị vừa thay đổi."""
+    """Open and start the stream, trying each host API in turn; refresh the device list if devices changed."""
     errors = []
     for attempt in range(2):
         if attempt:
-            sd._terminate()  # làm mới danh sách thiết bị (chỉ số đổi khi cắm/rút tai nghe…)
+            sd._terminate()  # refresh the device list (indexes change when headphones are plugged in, etc.)
             sd._initialize()
         for i in find_output_devices(name_part):
             try:
@@ -234,18 +234,18 @@ def open_output_stream(name_part: str, callback) -> sd.RawOutputStream:
                                        blocksize=CHUNK_FRAMES, latency="low", callback=callback)
                 s.start()
                 d = sd.query_devices(i)
-                log(f"Micro điện thoại sẽ phát vào: {d['name']} ({sd.query_hostapis(d['hostapi'])['name']})")
+                log(f"Phone mic will play into: {d['name']} ({sd.query_hostapis(d['hostapi'])['name']})")
                 return s
             except Exception as e:
                 errors.append(f"[{i}] {e}")
     if not errors:
-        raise RuntimeError(f"Không tìm thấy thiết bị phát '{name_part}'. Đã cài VB-CABLE chưa? "
-                           "Xem danh sách bằng --list-devices")
-    raise RuntimeError("Không mở được thiết bị phát: " + " | ".join(errors[-3:]))
+        raise RuntimeError(f"No output device matching '{name_part}'. Is VB-CABLE installed? "
+                           "See the list with --list-devices")
+    raise RuntimeError("Could not open the output device: " + " | ".join(errors[-3:]))
 
 
 def open_mic_output(args, jb: JitterBuffer) -> sd.RawOutputStream:
-    """Gọi ở LUỒNG CHÍNH: WASAPI của PortAudio không start được từ luồng phụ trên Windows."""
+    """Call on the MAIN THREAD: PortAudio's WASAPI cannot start streams from worker threads on Windows."""
     def callback(outdata, frames, time_info, status):
         data = jb.pull(len(outdata))
         outdata[:] = data if data is not None else b"\0" * len(outdata)
@@ -254,41 +254,40 @@ def open_mic_output(args, jb: JitterBuffer) -> sd.RawOutputStream:
         try:
             return open_output_stream(args.mic_device, callback)
         except Exception as e:
-            log(f"Micro: {e} — thử lại sau 3 giây")
+            log(f"Mic: {e}. Retrying in 3 seconds")
             time.sleep(3)
 
 
 def mic_worker(args, jb: JitterBuffer) -> None:
-    """Luồng phụ: nhận PCM từ điện thoại và đẩy vào bộ đệm (stream đã mở sẵn ở luồng chính)."""
+    """Worker thread: receives PCM from the phone and pushes it into the buffer (the stream is opened on the main thread)."""
     mode = 1 if args.raw_mic else 0
-    if True:
-        connected = False
-        while True:
-            try:
-                with socket.create_connection(("127.0.0.1", MIC_PORT), timeout=3) as s:
-                    s.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
-                    s.sendall(bytes([mode]))
-                    s.settimeout(3)
-                    while True:
-                        data = s.recv(4096)
-                        if not data:
-                            raise ConnectionError("điện thoại đóng kết nối")
-                        if not connected:
-                            log("Micro: ĐÃ KẾT NỐI")
-                            connected = True
-                        jb.push(data)
-            except (OSError, ConnectionError):
-                jb.clear()
-                if connected:
-                    log("Micro: mất kết nối, đang thử lại...")
-                    connected = False
-                time.sleep(1)
+    connected = False
+    while True:
+        try:
+            with socket.create_connection(("127.0.0.1", MIC_PORT), timeout=3) as s:
+                s.setsockopt(socket.IPPROTO_TCP, socket.TCP_NODELAY, 1)
+                s.sendall(bytes([mode]))
+                s.settimeout(3)
+                while True:
+                    data = s.recv(4096)
+                    if not data:
+                        raise ConnectionError("phone closed the connection")
+                    if not connected:
+                        log("Mic: CONNECTED")
+                        connected = True
+                    jb.push(data)
+        except (OSError, ConnectionError):
+            jb.clear()
+            if connected:
+                log("Mic: disconnected, retrying...")
+                connected = False
+            time.sleep(1)
 
 
-# --------------------------------------------------------------------------- âm thanh PC -> loa điện thoại
+# --------------------------------------------------------------------------- PC audio -> phone speaker
 
 def speaker_worker(args) -> None:
-    # soundcard dùng COM trên Windows -> chạy ở luồng chính cho an toàn.
+    # soundcard uses COM on Windows -> run it on the main thread to be safe.
     import soundcard as sc
     warnings.filterwarnings("ignore", message=".*data discontinuity.*")
 
@@ -297,11 +296,11 @@ def speaker_worker(args) -> None:
             for m in sc.all_microphones(include_loopback=True):
                 if m.isloopback and args.speaker_source.lower() in m.name.lower():
                     return m
-            raise RuntimeError(f"Không tìm thấy nguồn loopback '{args.speaker_source}' (xem --list-devices)")
+            raise RuntimeError(f"Loopback source '{args.speaker_source}' not found (see --list-devices)")
         spk = sc.default_speaker()
         if "cable" in spk.name.lower():
-            log("CẢNH BÁO: loa mặc định của Windows đang là CABLE — đừng đặt CABLE làm loa mặc định, "
-                "nếu không tiếng micro sẽ bị phát ngược lại.")
+            log("WARNING: the Windows default speaker is CABLE. Do not set CABLE as the default speaker, "
+                "or the microphone audio will be played back into it.")
         return sc.get_microphone(id=str(spk.name), include_loopback=True)
 
     connected = False
@@ -319,59 +318,59 @@ def speaker_worker(args) -> None:
                         pcm = np.clip(data[:, :2] * args.speaker_gain, -1.0, 1.0)
                         s.sendall((pcm * 32767).astype("<i2").tobytes())
                         if not connected:
-                            log(f"Loa: ĐÃ KẾT NỐI (đang phát lại '{src.name}')")
+                            log(f"Speaker: CONNECTED (playing back '{src.name}')")
                             connected = True
         except (OSError, ConnectionError):
             if connected:
-                log("Loa: mất kết nối, đang thử lại...")
+                log("Speaker: disconnected, retrying...")
                 connected = False
             time.sleep(1)
         except RuntimeError as e:
-            log(f"Loa: {e}")
+            log(f"Speaker: {e}")
             time.sleep(5)
 
 
 # --------------------------------------------------------------------------- main
 
 def list_devices() -> None:
-    print("== Thiết bị phát (dùng cho --mic-device) ==")
+    print("== Output devices (for --mic-device) ==")
     hostapis = sd.query_hostapis()
     for i, d in enumerate(sd.query_devices()):
         if d["max_output_channels"] > 0:
             print(f"  [{i}] {d['name']}  ({hostapis[d['hostapi']]['name']})")
     try:
         import soundcard as sc
-        print("\n== Nguồn loopback (dùng cho --speaker-source) ==")
+        print("\n== Loopback sources (for --speaker-source) ==")
         for m in sc.all_microphones(include_loopback=True):
             if m.isloopback:
                 print(f"  {m.name}")
     except Exception as e:
-        print(f"(không liệt kê được loopback: {e})")
+        print(f"(could not list loopback sources: {e})")
 
 
 def main() -> None:
-    p = argparse.ArgumentParser(description="Dùng micro + loa điện thoại Android cho PC qua USB (không cần root).")
-    p.add_argument("--serial", help="mã thiết bị adb nếu cắm nhiều điện thoại")
-    p.add_argument("--apk", help="đường dẫn APK để tự cài nếu điện thoại chưa có app")
-    p.add_argument("--no-mic", action="store_true", help="không dùng micro điện thoại")
-    p.add_argument("--no-speaker", action="store_true", help="không phát âm thanh PC ra loa điện thoại")
+    p = argparse.ArgumentParser(description="Use an Android phone's mic and speaker for your PC over USB (no root).")
+    p.add_argument("--serial", help="adb device id when several phones are connected")
+    p.add_argument("--apk", help="path to the APK to install if the phone does not have the app yet")
+    p.add_argument("--no-mic", action="store_true", help="do not use the phone microphone")
+    p.add_argument("--no-speaker", action="store_true", help="do not play PC audio on the phone speaker")
     p.add_argument("--mic-device", default="CABLE Input",
-                   help="thiết bị phát nhận tiếng micro (mặc định: 'CABLE Input' của VB-CABLE)")
+                   help="output device that receives the mic audio (default: VB-CABLE's 'CABLE Input')")
     p.add_argument("--raw-mic", action="store_true",
-                   help="micro thô chất lượng cao (tắt khử vọng/khử ồn của điện thoại)")
-    p.add_argument("--speaker-source", help="thiết bị PC cần thu lại (mặc định: loa mặc định của Windows)")
-    p.add_argument("--speaker-gain", type=float, default=1.0, help="hệ số âm lượng loa (mặc định 1.0)")
-    p.add_argument("--buffer-ms", type=int, default=40, help="bộ đệm micro (ms), tăng nếu bị rè/giật")
-    p.add_argument("--list-devices", action="store_true", help="liệt kê thiết bị âm thanh rồi thoát")
+                   help="raw high-quality mic (turns off the phone's echo cancellation and noise suppression)")
+    p.add_argument("--speaker-source", help="PC device to capture (default: the Windows default speaker)")
+    p.add_argument("--speaker-gain", type=float, default=1.0, help="speaker volume multiplier (default 1.0)")
+    p.add_argument("--buffer-ms", type=int, default=40, help="mic buffer in ms; increase if audio crackles or stutters")
+    p.add_argument("--list-devices", action="store_true", help="list audio devices and exit")
     args = p.parse_args()
 
     if args.list_devices:
         list_devices()
         return
     if args.no_mic and args.no_speaker:
-        sys.exit("Đã tắt cả micro và loa — không có gì để làm.")
+        sys.exit("Both mic and speaker are disabled. Nothing to do.")
 
-    if not args.apk:  # bản phát hành để sẵn APK cạnh chương trình
+    if not args.apk:  # release packages ship the APK next to the program
         bundled = os.path.join(os.path.dirname(os.path.abspath(__file__)), "PhoneAudioBridge.apk")
         if os.path.isfile(bundled):
             args.apk = bundled
@@ -386,7 +385,7 @@ def main() -> None:
         mic_stream = open_mic_output(args, jb)
         threading.Thread(target=mic_worker, args=(args, jb), daemon=True).start()
 
-    log("Đang chạy. Nhấn Ctrl+C để thoát.")
+    log("Running. Press Ctrl+C to quit.")
     try:
         if args.no_speaker:
             while True:
@@ -403,7 +402,7 @@ def main() -> None:
                 adb.run("forward", "--remove", f"tcp:{port}", timeout=5)
         except Exception:
             pass
-        log("Đã thoát.")
+        log("Exited.")
 
 
 if __name__ == "__main__":

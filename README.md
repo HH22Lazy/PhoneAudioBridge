@@ -2,114 +2,115 @@
 
 > Let's say: you just bought a PC but don't have money left for speakers and a microphone. Then this would be a temporary solution. I did this with Claude.
 
-Biến điện thoại Android thành **micro** và **loa** cho PC Windows qua cáp **USB** — **không cần root**, không cần Wi-Fi.
+Turn your Android phone into a **microphone** and **speaker** for your Windows PC over a **USB cable**. **No root** and no Wi-Fi required.
 
-- 🎙️ Micro điện thoại → micro trên PC (dùng được trong Discord, Zalo, Zoom, Google Meet, OBS…)
-- 🔊 Âm thanh PC → phát ra loa điện thoại
-- 🔌 Cắm là chạy: tự cài app, tự cấp quyền, tự kết nối lại khi rút/cắm cáp
-- 🔒 Âm thanh chỉ đi qua cáp USB, không gửi lên mạng
+- Phone microphone -> PC microphone (works in Discord, Zoom, Google Meet, OBS, and so on)
+- PC audio -> plays on the phone speaker
+- Plug and play: installs the app, grants permissions, and reconnects automatically when you unplug and replug the cable
+- Audio only travels over the USB cable and is never sent over the network
 
-> Yêu cầu: Windows 10/11 64-bit · Android 8.0 trở lên · cáp USB **có truyền dữ liệu** (không phải cáp chỉ sạc)
-
----
-
-## 🚀 Hướng dẫn nhanh (cho người dùng)
-
-### Bước 1 — Cài 2 thứ trên PC (một lần)
-
-1. **Python 3.11+**: tải tại [python.org/downloads](https://www.python.org/downloads/).
-   Khi cài nhớ tick **“Add python.exe to PATH”**.
-2. **VB-CABLE** (micro ảo, miễn phí): tải tại [vb-audio.com/Cable](https://vb-audio.com/Cable/).
-   - Giải nén file zip (**không** chạy trực tiếp trong zip).
-   - Chuột phải `VBCABLE_Setup_x64.exe` → **Run as administrator** → **Install Driver**.
-   - **Khởi động lại máy.**
-
-### Bước 2 — Tải Phone Audio Bridge
-
-Vào trang [**Releases**](../../releases/latest) và tải **`PhoneAudioBridge-PC.zip`**, rồi giải nén ra một thư mục bất kỳ.
-(Trong đó đã có sẵn file app Android `PhoneAudioBridge.apk`.)
-
-### Bước 3 — Bật Gỡ lỗi USB trên điện thoại (một lần)
-
-1. **Cài đặt ▸ Thông tin điện thoại** → bấm 7 lần vào **Số hiệu bản tạo** (Build number) / **Phiên bản HyperOS / MIUI** trên Xiaomi.
-2. **Cài đặt ▸ Tùy chọn nhà phát triển** → bật **Gỡ lỗi USB**.
-   - Xiaomi / Redmi / POCO: bật thêm **Cài đặt qua USB**.
-3. Cắm cáp vào PC → trên điện thoại bấm **Cho phép** (tick *Luôn cho phép từ máy tính này*).
-   Nếu được hỏi chế độ USB, chọn **Truyền tệp**.
-
-### Bước 4 — Chạy
-
-Bấm đúp **`run.bat`**.
-
-- Lần đầu sẽ mất 1–2 phút để cài thư viện, và hỏi tải **adb** (~8 MB) — gõ `Y` rồi Enter.
-- Chương trình tự cài app lên điện thoại và kết nối. Khi thấy `Micro: ĐÃ KẾT NỐI` và `Loa: ĐÃ KẾT NỐI` là xong.
-
-### Bước 5 — Chọn micro trong ứng dụng
-
-Trong Discord / Zalo / Zoom / Meet… chọn **Microphone = `CABLE Output (VB-Audio Virtual Cable)`**.
-Âm thanh PC sẽ tự phát ra loa điện thoại.
-
-Tắt: đóng cửa sổ `run.bat` (hoặc Ctrl+C), hoặc bấm **Dừng** trong thông báo trên điện thoại.
+> Requirements: Windows 10/11 64-bit, Android 8.0 or newer, and a USB cable that **supports data transfer** (not a charge-only cable).
 
 ---
 
-## ⚙️ Tùy chọn
+## Quick start
 
-Chạy trong cửa sổ dòng lệnh: `run.bat <tùy chọn>`
+### Step 1: Install two things on your PC (one time)
 
-| Tùy chọn | Ý nghĩa |
+1. **Python 3.11+**: download from [python.org/downloads](https://www.python.org/downloads/).
+   During setup, check **"Add python.exe to PATH"**.
+2. **VB-CABLE** (free virtual microphone): download from [vb-audio.com/Cable](https://vb-audio.com/Cable/).
+   - Extract the zip file first (do **not** run the installer from inside the zip).
+   - Right-click `VBCABLE_Setup_x64.exe` > **Run as administrator** > **Install Driver**.
+   - **Restart your PC.**
+
+### Step 2: Download Phone Audio Bridge
+
+Go to the [**Releases**](../../releases/latest) page, download **`PhoneAudioBridge-PC.zip`**, and extract it to any folder.
+The Android app (`PhoneAudioBridge.apk`) is already included.
+
+### Step 3: Enable USB debugging on your phone (one time)
+
+1. **Settings > About phone**: tap **Build number** 7 times (on Xiaomi, tap **HyperOS / MIUI version**).
+2. **Settings > Developer options**: turn on **USB debugging**.
+   - Xiaomi / Redmi / POCO: also turn on **Install via USB**.
+3. Plug the cable into your PC and tap **Allow** on the phone (check *Always allow from this computer*).
+   If asked for a USB mode, choose **File transfer**.
+
+### Step 4: Run
+
+Double-click **`run.bat`**.
+
+- The first run takes 1-2 minutes to install libraries, and asks to download **adb** (about 8 MB). Type `Y` and press Enter.
+- The program installs the app on your phone and connects. When you see `Mic: CONNECTED` and `Speaker: CONNECTED`, you are done.
+
+### Step 5: Select the microphone in your apps
+
+In Discord / Zoom / Meet and other apps, set **Microphone = `CABLE Output (VB-Audio Virtual Cable)`**.
+PC audio plays on the phone speaker automatically.
+
+To stop: close the `run.bat` window (or press Ctrl+C), or tap **Stop** in the notification on your phone.
+
+---
+
+## Options
+
+Run from a command prompt: `run.bat <options>`
+
+| Option | Description |
 |---|---|
-| `--no-mic` / `--no-speaker` | Chỉ dùng loa / chỉ dùng micro |
-| `--raw-mic` | Micro thô chất lượng cao (tắt khử vọng, khử ồn) — dùng khi thu âm, hát |
-| `--speaker-source "Tên"` | Lấy âm thanh từ thiết bị khác thay vì loa mặc định |
-| `--speaker-gain 1.5` | Tăng/giảm âm lượng loa điện thoại |
-| `--buffer-ms 80` | Tăng bộ đệm nếu micro bị rè/giật (đổi lại trễ hơn) |
-| `--serial ABC123` | Chọn máy khi cắm nhiều điện thoại |
-| `--list-devices` | Liệt kê thiết bị âm thanh |
+| `--no-mic` / `--no-speaker` | Use only the speaker / only the microphone |
+| `--raw-mic` | Raw, high-quality microphone (echo cancellation and noise suppression off). Good for recording or singing |
+| `--speaker-source "Name"` | Capture audio from a different device instead of the default speaker |
+| `--speaker-gain 1.5` | Raise or lower the phone speaker volume |
+| `--buffer-ms 80` | Larger microphone buffer if audio crackles or stutters (adds latency) |
+| `--serial ABC123` | Choose a phone when several are connected |
+| `--list-devices` | List audio devices |
 
 ---
 
-## ❓ Xử lý sự cố
+## Troubleshooting
 
-| Hiện tượng | Cách khắc phục |
+| Problem | Fix |
 |---|---|
-| `Đang chờ điện thoại...` mãi | Đổi cáp (nhiều cáp chỉ sạc), cắm cổng USB sau thùng máy, chọn chế độ **Truyền tệp**, kiểm tra Gỡ lỗi USB |
-| `unauthorized` | Mở khóa điện thoại, bấm **Cho phép** trong hộp thoại gỡ lỗi USB |
-| `Không tìm thấy thiết bị phát 'CABLE Input'` | Chưa cài VB-CABLE hoặc chưa khởi động lại máy |
-| Cài app thất bại trên Xiaomi | Bật **Cài đặt qua USB** trong Tùy chọn nhà phát triển |
-| Bị ngắt sau một lúc | Cài đặt ▸ Ứng dụng ▸ Phone Audio Bridge ▸ Tiết kiệm pin ▸ **Không hạn chế** |
-| Không nghe được gì trên PC sau khi cài VB-CABLE | Windows tự chọn CABLE làm loa mặc định — vào **Settings ▸ Sound** chọn lại loa thật |
-| Micro im lặng | App khác trên điện thoại (gọi điện, ghi âm) đang giữ micro |
+| Stuck at `Waiting for phone...` | Try another cable (many are charge-only), use a USB port on the back of the PC, choose **File transfer** mode, check that USB debugging is on |
+| `unauthorized` | Unlock the phone and tap **Allow** in the USB debugging prompt |
+| `No output device matching 'CABLE Input'` | VB-CABLE is not installed, or the PC has not been restarted since installing it |
+| App install fails on Xiaomi | Turn on **Install via USB** in Developer options |
+| Disconnects after a while | Settings > Apps > Phone Audio Bridge > Battery saver > **No restrictions** |
+| No sound on the PC after installing VB-CABLE | Windows set CABLE as the default speaker. Go to **Settings > Sound** and pick your real speaker again |
+| Microphone is silent | Another app on the phone (a call, a voice recorder) is using the microphone |
 
-**Chỉ muốn nghe ở điện thoại, không ra loa PC?** Đặt loa mặc định là một đầu ra không dùng (VD: HDMI màn hình không loa),
-hoặc cài thêm VB-CABLE A+B và dùng `--speaker-source "CABLE-A Input"`. **Đừng** đặt `CABLE Input` làm loa mặc định.
+**Want sound only on the phone, not on the PC speakers?** Set the default output to an unused device (for example, the HDMI
+output of a monitor without speakers), or install VB-CABLE A+B and use `--speaker-source "CABLE-A Input"`.
+Do **not** set `CABLE Input` as the default speaker.
 
-Độ trễ khoảng 50–120 ms — đủ cho gọi điện, họp, chơi game; không phù hợp để monitor nhạc cụ.
+Latency is about 50-120 ms: fine for calls, meetings, and games, but not for monitoring a musical instrument.
 
 ---
 
-## 🛠️ Cách hoạt động
+## How it works
 
 ```
- Điện thoại                                USB (adb forward)                 PC
- Micro ─▶ AudioRecord ─▶ 127.0.0.1:28200 ───────────────────────▶ phone_audio_bridge.py ─▶ CABLE Input
- Loa   ◀─ AudioTrack  ◀─ 127.0.0.1:28201 ◀─────────────────────── loopback loa mặc định Windows
+ Phone                                      USB (adb forward)                PC
+ Mic     -> AudioRecord -> 127.0.0.1:28200 ------------------------> phone_audio_bridge.py -> CABLE Input
+ Speaker <- AudioTrack  <- 127.0.0.1:28201 <------------------------ loopback of the Windows default speaker
 ```
 
-App Android chỉ dùng API công khai (`AudioRecord`, `AudioTrack`, foreground service) và chỉ nghe trên `127.0.0.1`
-của điện thoại. PC kết nối qua `adb forward` (Gỡ lỗi USB) — vì vậy không cần root và mạng Wi-Fi không truy cập được.
+The Android app only uses public APIs (`AudioRecord`, `AudioTrack`, a foreground service) and only listens on the phone's
+`127.0.0.1`. The PC connects through `adb forward` (USB debugging), so no root is needed and the ports are not reachable over Wi-Fi.
 
-Định dạng: PCM 16-bit 48 kHz — micro mono, loa stereo, gói 10 ms.
+Format: 16-bit PCM at 48 kHz. Microphone is mono, speaker is stereo, 10 ms packets.
 
-## 👩‍💻 Build từ mã nguồn
+## Building from source
 
-| Thư mục | Nội dung |
+| Folder | Contents |
 |---|---|
-| `android/` | App Android (Kotlin, minSdk 26, không thư viện ngoài) |
-| `pc/` | Chương trình PC (Python: `numpy`, `sounddevice`, `soundcard`) |
-| `.github/workflows/release.yml` | Tự build APK + gói PC khi đẩy tag `v*` |
+| `android/` | Android app (Kotlin, minSdk 26, no third-party libraries) |
+| `pc/` | PC program (Python: `numpy`, `sounddevice`, `soundcard`) |
+| `.github/workflows/release.yml` | Builds the APK and PC package when a `v*` tag is pushed |
 
-**App Android** — mở `android/` bằng Android Studio, hoặc dòng lệnh (cần JDK 17 + Android SDK 34):
+**Android app**: open `android/` in Android Studio, or build from the command line (requires JDK 17 and Android SDK 34):
 
 ```powershell
 cd android
@@ -125,10 +126,10 @@ py -3 -m venv .venv
 .\.venv\Scripts\python phone_audio_bridge.py --apk ..\android\app\build\outputs\apk\debug\app-debug.apk
 ```
 
-**Phát hành bản mới:** `git tag v1.0.0` rồi `git push origin v1.0.0` → GitHub Actions tự tạo Release có
-`PhoneAudioBridge.apk` và `PhoneAudioBridge-PC.zip`.
+**Releasing a new version:** run `git tag v1.2.0` and then `git push origin v1.2.0`. GitHub Actions creates a Release with
+`PhoneAudioBridge.apk` and `PhoneAudioBridge-PC.zip`.
 
-## 📄 Giấy phép
+## License
 
-Mã nguồn dự án: [MIT](LICENSE).
-VB-CABLE và Android Platform-Tools là phần mềm của bên thứ ba, **không** đi kèm repo — người dùng tự tải từ trang chính thức.
+Project source code: [MIT](LICENSE).
+VB-CABLE and Android Platform-Tools are third-party software and are **not** included in this repository. Download them from their official websites.

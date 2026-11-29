@@ -33,11 +33,11 @@ import kotlin.concurrent.thread
 import kotlin.math.max
 
 /**
- * Dịch vụ chạy nền (foreground) mở 2 cổng TCP trên localhost của điện thoại:
- *  - MIC_PORT : điện thoại gửi âm thanh micro (PCM 16-bit, 48 kHz, mono) lên PC.
- *  - SPK_PORT : PC gửi âm thanh (PCM 16-bit, 48 kHz, stereo) xuống để phát ra loa điện thoại.
+ * Foreground service that opens 2 TCP ports on the phone's localhost:
+ *  - MIC_PORT : the phone sends microphone audio (16-bit PCM, 48 kHz, mono) to the PC.
+ *  - SPK_PORT : the PC sends audio (16-bit PCM, 48 kHz, stereo) to play on the phone speaker.
  *
- * PC truy cập 2 cổng này qua cáp USB bằng `adb forward` — không cần root, không cần Wi-Fi.
+ * The PC reaches these ports over the USB cable with `adb forward`. No root, no Wi-Fi.
  */
 class AudioBridgeService : Service() {
 
@@ -51,10 +51,10 @@ class AudioBridgeService : Service() {
         private const val CHANNEL_ID = "bridge"
         private const val NOTIF_ID = 1
 
-        // 10 ms âm thanh mỗi gói
+        // 10 ms of audio per packet
         private const val MIC_CHUNK_BYTES = SAMPLE_RATE / 100 * 2       // mono 16-bit
         private const val SPK_CHUNK_BYTES = SAMPLE_RATE / 100 * 4       // stereo 16-bit
-        // Nếu dữ liệu loa dồn quá 150 ms (do lệch xung nhịp PC/điện thoại) thì bỏ bớt để giữ độ trễ thấp
+        // If more than 150 ms of speaker data queues up (PC/phone clock drift), drop some to keep latency low
         private const val SPK_MAX_BACKLOG = SAMPLE_RATE * 4 * 150 / 1000
 
         @Volatile var running = false
@@ -66,7 +66,7 @@ class AudioBridgeService : Service() {
         @Volatile var lastError: String? = null
             private set
 
-        /** Activity đăng ký để cập nhật giao diện khi trạng thái đổi. */
+        /** Set by the Activity to refresh the UI when the state changes. */
         @Volatile var onStateChanged: (() -> Unit)? = null
     }
 
@@ -98,7 +98,7 @@ class AudioBridgeService : Service() {
             micServer = openServer(MIC_PORT)
             spkServer = openServer(SPK_PORT)
         } catch (e: IOException) {
-            lastError = "Không mở được cổng: ${e.message}"
+            lastError = "Could not open port: ${e.message}"
             Log.e(TAG, "bind failed", e)
             notifyState()
             stopSelf()
@@ -122,11 +122,11 @@ class AudioBridgeService : Service() {
         super.onDestroy()
     }
 
-    // ---------------------------------------------------------------- mạng
+    // ---------------------------------------------------------------- network
 
     private fun openServer(port: Int): ServerSocket = ServerSocket().apply {
         reuseAddress = true
-        // Chỉ nghe trên 127.0.0.1: chỉ adb (qua USB) mới kết nối được, mạng Wi-Fi không truy cập được.
+        // Listen on 127.0.0.1 only: only adb (over USB) can connect, the Wi-Fi network cannot.
         bind(InetSocketAddress(InetAddress.getByName("127.0.0.1"), port), 1)
     }
 
@@ -135,7 +135,7 @@ class AudioBridgeService : Service() {
             val sock = try {
                 server.accept()
             } catch (e: IOException) {
-                break // server đã đóng
+                break // server was closed
             }
             try {
                 sock.tcpNoDelay = true
@@ -156,11 +156,11 @@ class AudioBridgeService : Service() {
         }
     }
 
-    // ---------------------------------------------------------------- micro -> PC
+    // ---------------------------------------------------------------- mic -> PC
 
-    @SuppressLint("MissingPermission") // quyền đã được kiểm tra ở MainActivity trước khi start service
+    @SuppressLint("MissingPermission") // permission is checked in MainActivity before the service starts
     private fun streamMic(sock: Socket) {
-        // Byte đầu tiên PC gửi: 0 = chế độ đàm thoại (khử vọng/ồn), 1 = micro thô (chất lượng cao)
+        // First byte sent by the PC: 0 = voice mode (echo/noise cancellation), 1 = raw mic (high quality)
         sock.soTimeout = 3000
         val mode = try { sock.getInputStream().read() } catch (e: IOException) { 0 }
         sock.soTimeout = 0
@@ -176,7 +176,7 @@ class AudioBridgeService : Service() {
         )
         if (rec.state != AudioRecord.STATE_INITIALIZED) {
             rec.release()
-            lastError = "Không mở được micro (app khác đang dùng hoặc thiếu quyền)"
+            lastError = "Could not open the microphone (in use by another app or permission missing)"
             notifyState()
             throw IOException(lastError)
         }
@@ -197,7 +197,7 @@ class AudioBridgeService : Service() {
             while (running) {
                 val n = rec.read(buf, 0, buf.size)
                 if (n > 0) out.write(buf, 0, n)
-                else if (n < 0) throw IOException("AudioRecord.read lỗi $n")
+                else if (n < 0) throw IOException("AudioRecord.read error $n")
             }
         } finally {
             runCatching { rec.stop() }
@@ -206,7 +206,7 @@ class AudioBridgeService : Service() {
         }
     }
 
-    // ---------------------------------------------------------------- PC -> loa
+    // ---------------------------------------------------------------- PC -> speaker
 
     private fun streamSpeaker(sock: Socket) {
         val minBuf = AudioTrack.getMinBufferSize(
@@ -236,10 +236,10 @@ class AudioBridgeService : Service() {
         try {
             track.play()
             while (running) {
-                input.readFully(buf) // ném EOFException khi PC ngắt kết nối
+                input.readFully(buf) // throws EOFException when the PC disconnects
                 val backlog = input.available()
                 if (backlog > SPK_MAX_BACKLOG) {
-                    // bỏ phần dư (giữ đúng biên frame) để độ trễ không tăng dần
+                    // drop the excess (on frame boundaries) so latency does not keep growing
                     val drop = (backlog - SPK_CHUNK_BYTES * 2) / SPK_CHUNK_BYTES * SPK_CHUNK_BYTES
                     input.skipBytes(drop)
                 }
@@ -251,7 +251,7 @@ class AudioBridgeService : Service() {
         }
     }
 
-    // ---------------------------------------------------------------- thông báo / trạng thái
+    // ---------------------------------------------------------------- notification / state
 
     private fun startInForeground() {
         val nm = getSystemService(NotificationManager::class.java)
@@ -268,11 +268,11 @@ class AudioBridgeService : Service() {
         )
         val notification = Notification.Builder(this, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.ic_btn_speak_now)
-            .setContentTitle("Đang làm micro + loa cho PC")
-            .setContentText("Kết nối qua cáp USB (ADB)")
+            .setContentTitle("Acting as mic + speaker for the PC")
+            .setContentText("Connected over USB cable (ADB)")
             .setOngoing(true)
             .setContentIntent(openIntent)
-            .addAction(Notification.Action.Builder(null, "Dừng", stopIntent).build())
+            .addAction(Notification.Action.Builder(null, "Stop", stopIntent).build())
             .build()
 
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {

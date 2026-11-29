@@ -1,4 +1,4 @@
-# Phần mềm bên thứ ba — không được phân phối lại, người dùng tự tải
+# Third-party software: not redistributable, users download it themselves
 VBCABLE_Driver_Pack*/
 VBCABLE_Driver_Pack*.zip
 pc/platform-tools/
@@ -20,7 +20,7 @@ android/app/*.iml
 *.keystore
 *.jks
 
-# Hệ điều hành / IDE
+# OS / IDE
 .DS_Store
 Thumbs.db
 .vscode/

@@ -1,4 +1,4 @@
-# Build APK + gói PC và đính kèm vào GitHub Release mỗi khi đẩy tag dạng v1.0.0
+# Build the APK + PC package and attach them to a GitHub Release whenever a tag like v1.0.0 is pushed
 name: Build & Release
 
 on:
@@ -20,11 +20,11 @@ jobs:
           distribution: temurin
           java-version: "17"
 
-      # Cache thư viện Gradle giữa các lần build (giảm lượt tải từ Maven Central)
+      # Cache Gradle dependencies between builds (fewer downloads from Maven Central)
       - uses: gradle/actions/setup-gradle@v4
 
-      # Runner ubuntu-latest đã có sẵn Android SDK (ANDROID_HOME); Gradle tự tải platform còn thiếu.
-      # Thử lại tối đa 3 lần vì Maven Central đôi khi trả 429 Too Many Requests.
+      # The ubuntu-latest runner already ships the Android SDK (ANDROID_HOME); Gradle fetches missing platforms.
+      # Retry up to 3 times because Maven Central sometimes returns 429 Too Many Requests.
       - name: Build APK
         working-directory: android
         run: |
@@ -32,12 +32,12 @@ jobs:
           for i in 1 2 3; do
             ./gradlew assembleDebug --no-daemon && break
             if [ "$i" = 3 ]; then exit 1; fi
-            echo "Build lỗi, thử lại sau $((i * 30)) giây..."
+            echo "Build failed, retrying in $((i * 30)) seconds..."
             sleep $((i * 30))
           done
           cp app/build/outputs/apk/debug/app-debug.apk ../PhoneAudioBridge.apk
 
-      - name: Đóng gói phần PC
+      - name: Package the PC program
         run: |
           mkdir -p dist/PhoneAudioBridge-PC
           cp pc/phone_audio_bridge.py pc/requirements.txt pc/run.bat dist/PhoneAudioBridge-PC/
@@ -51,7 +51,7 @@ jobs:
             PhoneAudioBridge.apk
             PhoneAudioBridge-PC.zip
 
-      - name: Tạo Release
+      - name: Create Release
         if: startsWith(github.ref, 'refs/tags/')
         uses: softprops/action-gh-release@v2
         with:

@@ -13,8 +13,8 @@ import android.widget.LinearLayout
 import android.widget.TextView
 
 /**
- * Màn hình đơn giản: xin quyền micro, bật/tắt dịch vụ, hiển thị trạng thái.
- * PC có thể tự mở màn hình này với extra "autostart" để bật dịch vụ rồi tự ẩn đi.
+ * Simple screen: requests the microphone permission, starts/stops the service, and shows its status.
+ * The PC can open this screen with the "autostart" extra to start the service and then hide it.
  */
 class MainActivity : Activity() {
 
@@ -48,7 +48,7 @@ class MainActivity : Activity() {
         if (requestMissingPermissions() && autostart) startBridge()
     }
 
-    // ---------------------------------------------------------------- quyền
+    // ---------------------------------------------------------------- permissions
 
     private fun requestMissingPermissions(): Boolean {
         val wanted = mutableListOf(Manifest.permission.RECORD_AUDIO)
@@ -68,15 +68,15 @@ class MainActivity : Activity() {
     private fun hasMicPermission() =
         checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED
 
-    // ---------------------------------------------------------------- điều khiển
+    // ---------------------------------------------------------------- controls
 
     private fun startBridge() {
         if (!hasMicPermission()) {
             requestMissingPermissions()
             return
         }
-        // Phải start khi Activity đang hiển thị: Android 11+ chỉ cho dịch vụ micro chạy nền
-        // nếu được bật từ giao diện đang mở.
+        // Must start while the Activity is visible: Android 11+ only lets a microphone service
+        // run in the background if it was started from a visible screen.
         startForegroundService(Intent(this, AudioBridgeService::class.java))
         if (autostart) {
             autostart = false
@@ -91,15 +91,15 @@ class MainActivity : Activity() {
     private fun refresh() {
         if (!::statusView.isInitialized) return
         val s = StringBuilder()
-        if (!hasMicPermission()) s.append("⚠ Chưa cấp quyền micro\n\n")
-        s.append("Dịch vụ: ").append(if (AudioBridgeService.running) "ĐANG CHẠY" else "đã dừng").append('\n')
-        s.append("Micro → PC: ").append(if (AudioBridgeService.micConnected) "đã kết nối" else "chờ PC").append('\n')
-        s.append("PC → Loa: ").append(if (AudioBridgeService.speakerConnected) "đã kết nối" else "chờ PC").append('\n')
-        AudioBridgeService.lastError?.let { s.append("\nLỗi: ").append(it) }
+        if (!hasMicPermission()) s.append("Microphone permission not granted\n\n")
+        s.append("Service: ").append(if (AudioBridgeService.running) "RUNNING" else "stopped").append('\n')
+        s.append("Mic -> PC: ").append(if (AudioBridgeService.micConnected) "connected" else "waiting for PC").append('\n')
+        s.append("PC -> Speaker: ").append(if (AudioBridgeService.speakerConnected) "connected" else "waiting for PC").append('\n')
+        AudioBridgeService.lastError?.let { s.append("\nError: ").append(it) }
         statusView.text = s
     }
 
-    // ---------------------------------------------------------------- giao diện (không cần file XML)
+    // ---------------------------------------------------------------- UI (no XML layout needed)
 
     private fun buildUi() {
         val pad = (16 * resources.displayMetrics.density).toInt()
@@ -118,22 +118,22 @@ class MainActivity : Activity() {
         }
         root.addView(statusView)
         root.addView(Button(this).apply {
-            text = "Bật"
+            text = "Start"
             setOnClickListener { startBridge() }
         })
         root.addView(Button(this).apply {
-            text = "Tắt"
+            text = "Stop"
             setOnClickListener { stopBridge() }
         })
         root.addView(TextView(this).apply {
             textSize = 14f
             gravity = Gravity.START
             setPadding(0, pad, 0, 0)
-            text = "Cách dùng:\n" +
-                "1. Bật Tùy chọn nhà phát triển → Gỡ lỗi USB.\n" +
-                "2. Cắm cáp USB-C vào PC, chọn \"Cho phép\" gỡ lỗi.\n" +
-                "3. Chạy phone_audio_bridge trên PC — app sẽ tự bật.\n\n" +
-                "Không cần root, không cần Wi-Fi. Âm thanh chỉ đi qua cáp USB."
+            text = "How to use:\n" +
+                "1. Enable Developer options, then USB debugging.\n" +
+                "2. Plug the USB cable into the PC and tap \"Allow\" for USB debugging.\n" +
+                "3. Run phone_audio_bridge on the PC. The app starts automatically.\n\n" +
+                "No root and no Wi-Fi needed. Audio only travels over the USB cable."
         })
         setContentView(root)
     }
