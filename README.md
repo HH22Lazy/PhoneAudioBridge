@@ -49,7 +49,14 @@ Double-click **`run.bat`**.
 In Discord / Zoom / Meet and other apps, set **Microphone = `CABLE Output (VB-Audio Virtual Cable)`**.
 PC audio plays on the phone speaker automatically.
 
+The `run.bat` window must stay open while you use the phone as mic/speaker. Minimize it, do not close it.
 To stop: close the `run.bat` window (or press Ctrl+C), or tap **Stop** in the notification on your phone.
+
+### Optional: start automatically with Windows
+
+Double-click **`autostart.bat`** once. From then on, Phone Audio Bridge starts minimized every time you
+sign in to Windows; just plug in the phone and it connects by itself. To turn it off, run `autostart.bat off`
+from a command prompt (or delete "Phone Audio Bridge" from the folder opened by `Win+R` -> `shell:startup`).
 
 ---
 

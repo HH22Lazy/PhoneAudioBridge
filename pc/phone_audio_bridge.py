@@ -29,6 +29,8 @@ MIC_PORT = 28200
 SPK_PORT = 28201
 RATE = 48000
 CHUNK_FRAMES = 480  # 10 ms
+INSTANCE_LOCK_PORT = 28299  # held while running so a second copy can detect the first
+_instance_lock = None
 
 
 def log(msg: str) -> None:
@@ -388,6 +390,14 @@ def main() -> None:
         bundled = os.path.join(os.path.dirname(os.path.abspath(__file__)), "PhoneAudioBridge.apk")
         if os.path.isfile(bundled):
             args.apk = bundled
+
+    # Only one copy may run (e.g. autostart is on and run.bat is opened again by hand)
+    global _instance_lock
+    _instance_lock = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
+    try:
+        _instance_lock.bind(("127.0.0.1", INSTANCE_LOCK_PORT))
+    except OSError:
+        sys.exit("Phone Audio Bridge is already running (look for its window on the taskbar).")
 
     adb = Adb(find_adb(), args.serial)
     log(f"adb: {adb.exe}")

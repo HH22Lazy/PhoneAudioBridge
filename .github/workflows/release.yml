@@ -40,7 +40,7 @@ jobs:
       - name: Package the PC program
         run: |
           mkdir -p dist/PhoneAudioBridge-PC
-          cp pc/phone_audio_bridge.py pc/requirements.txt pc/run.bat dist/PhoneAudioBridge-PC/
+          cp pc/phone_audio_bridge.py pc/requirements.txt pc/run.bat pc/autostart.bat dist/PhoneAudioBridge-PC/
           cp PhoneAudioBridge.apk dist/PhoneAudioBridge-PC/
           cd dist && zip -r ../PhoneAudioBridge-PC.zip PhoneAudioBridge-PC
 
